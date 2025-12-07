@@ -1,6 +1,6 @@
 # NLP HW8
 ### 1
-I didn't see any changes besides formatting (i.e. list was in the same order, see Q2 for when that was not the case). Sometimes it was sentence formatted:
+We didn't see any changes besides formatting (i.e. list was in the same order, see Q2 for when that was not the case). Sometimes it was sentence formatted:
 `The planets in the solar system are: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.`, more often comma separated: `Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune`, and most often numbered:
 ```
 1. Mercury
@@ -24,4 +24,33 @@ However, some runs it started with "Mer" instead, even though it was less likely
 Mercury, Venus, ...
 ```
 Also, notably one of the runs (one where it started with "1") it actually put higher probability on Venus being first, which was surprising to me, as Mercury is closer to the sun. In other runs starting with "1", it put " Merurcy" as having a higher probability.
-Interestingly, we note the difference between the "Mer" token used when following BOS in comparison to the " Mercury" token following "1.". To me, this shows that there is no "Mercury" token, which I assume implies that there are more versatile tokens following a space than those that are not.
+Interestingly, we note the difference between the "Mer" token used when following BOS in comparison to the " Mercury" token following "1.". To us, this shows that there is no "Mercury" token, which we assume implies that there are more versatile tokens following a space than those that are not.
+
+### 3
+GPT noticed the pattern that the grocery items were corresponding to `a, b, c, d, e`, so the next should be `f`. The two most likely outcomes were flour and fish, with flour being much more common. We can see more variation by increasing the temperature.
+The longer streaks make this pattern much more evident: ` flour, grapes, honey, ice cream, juice, kiwi, lemons, milk, nuts, oranges, peas, quinoa, rice, spinach, tomatoes, yogurt, zucchini.'` since it covers the whole alphabet.
+
+### 4
+At 0.6, it was already mostly flour, sometimes fish, and occasionally longer things. At lower temperatures, this is more pronounced. At 0, it is only ever completed by `', and flour.'`.
+As we increase the temperature, there's more variation. More often, more items corresponding to later letters in the alphabet are filled out.
+When increasing it to around 1.2, we noticed it start to sometimes not complete the alphabet pattern at all, which it previously always would. Also, it sometimes gave answers without the oxford comma that it normally prefers. At 1.6, things start to sometimes be nonsensical, like
+```
+', falafel, grapefruit, hummus, ice cream, juicesanitizeTextUtilsRuby\'].$textContent1=[[+\'Kale \u05c8 späterLiverpoolInputBorder)NSString []:\n$valis_trace_size=NUM_divBITS):\n$nameOfStringSend_KEYUser(dictionary frücheapuptValidation"Justvalidate"=>"io.beginquietWEBhoursparseFloatableIndex_VERaturityPotatootsule"Not;oruntil ※}],\nfindAll(["\'https-buy_elemsweb/orderESSAGES-modelestringNullVALUEformatER"))9ibles\'???manifest.substring*(-'
+```
+and at 2, it usually gave nonsensical answers. Interestingly, sometimes this meant responding as if the completion was a chat interface, like
+`'awesome! Sounds like you got a great variety of things. Do you plan on making anything specific with them?'`, which would look like `..., donuts, eggsawesome! Sounds...`, which is strange, and some sort of artifact of RLHF (Isaac guesses).
+
+
+### 5
+Yes, for the commas thing we got it to output `'furiously, sleep, ideas, green, colorless'`
+by changing the system prompt to `"Reverse the order of the words and add separating commas, removing other punctuation."` and the one example to `wait, who, those, to, come, things, good`.
+For the phrases we simply changed `words` to `phrases` in the system prompt and changed the example output to `"To those who wait come good things."` to get the output:
+`Furiously sleep ideas green colorless.`. We weren't happy with this, so we did a lot of experimenting. When the prompt was something like `"Reverse the order of the phrases, maintaining the structure of the sentence."`, regardless of the examples, it would give that same, word-reversed output. However, when using the SVO vs OVS language from class (`"Reverse the order of the phrases, so instead of subject-verb-object it's object-verb-subject."`), we were able to make it output `'Furiously sleep colorless green ideas.'`, which as the goal. This seems to show that the instructions are a lot more important than the examples, but the examples can help tune exactly what you meant by the instructions.
+
+The formatting of the output is always based on the examples. Especially true if the examples formatting is consistent. It probably could also be specified in the system prompt, but formatting naturally lends itself to examples (think about how humans format things based on how other people have formatted the same thing, and that LLMs scrape all human web data).
+
+### 6
+The finicky result we got of using the prompt `"Reverse the order of the phrases, so instead of subject-verb-object it's object-verb-subject."` with the example
+`"Hostile angry birds attack relentlessly." -> "Relentlessly hostile angry birds attack."`, can be disrupted by merely changing the example to `"Relentlessly attack birds angry hostile"`. However, if the prompt is clearer, the example doesn't matter, like using that phrase-reversed example but with the prompt "reverse the words", where it will still just reverse the words, ignoring the example. Perhaps this effect could be overwhelmed by many examples.
+
+### 7
