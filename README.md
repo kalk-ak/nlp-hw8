@@ -77,3 +77,5 @@ $O(n)$ for both. The thing that was increasing in the previous examples has now 
 Technically, the generation is happening in a loop over n calls that take O(t) in one and just in one O(tn) in the other, but both result in the same runtime.
 We are able to get O(1) time for encoding inputs (whether that is the same input over and over or just an input once) because we can parallelize the matrix multiplications that make up self attention.
 
+### 3
+Surprisingly, the outputs seem very similar. We did notice that the batch output seems like it's a bit more scripted, but also I (Isaac) said I expected that beforehand and then when we were looking at it, so we could be just reading for the answer we expected.
