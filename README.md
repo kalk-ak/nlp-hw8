@@ -23,7 +23,7 @@ However, some runs it started with "Mer" instead, even though it was less likely
 ```
 Mercury, Venus, ...
 ```
-Also, notably one of the runs (one where it started with "1") it actually put higher probability on Venus being first, which was surprising to me, as Mercury is closer to the sun. In other runs starting with "1", it put " Merurcy" as having a higher probability.
+Also, notably one of the runs (one where it started with "1") it actually put higher probability on Venus being first, which was surprising to me, as Mercury is closer to the sun. In other runs starting with "1", it put " Mercury" as having a higher probability.
 Interestingly, we note the difference between the "Mer" token used when following BOS in comparison to the " Mercury" token following "1.". To us, this shows that there is no "Mercury" token, which we assume implies that there are more versatile tokens following a space than those that are not.
 
 ### 3
