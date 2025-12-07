@@ -1,6 +1,6 @@
 {
-    "completion_tokens": 6108,
-    "prompt_tokens": 9124,
-    "total_tokens": 15232,
-    "cost": 0.009893059999999995
+    "completion_tokens": 18261,
+    "prompt_tokens": 110802,
+    "total_tokens": 129063,
+    "cost": 0.03243655999999999
 }
