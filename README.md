@@ -56,3 +56,24 @@ The finicky result we got of using the prompt `"Reverse the order of the phrases
 
 ## Dialogues and dialogue agents
 ### 1
+Floating point operations: Varies based on the length of each sequence and the number of turns.
+Let's let $L=\text{sequence length}$, then self-attention will cost $O(L^2)$.
+However, L varies depending on whether we define it through turn-by-turn generation or batch generation.
+let $n=\text{number of dialogue turns}$
+let $t=\text{average number of tokens per turn}$. Note that t is a constant, so:
+#### For batch method:
+$O(L^2) = O((nt)^2) = O(n^2)*O(t^2)=O(n^2)*O(1)=O(n^2)$
+
+#### For turn-by-turn method:
+Similar logic as the above, but we need to do it for every value from 1 to n:
+- first turn proportional to 1^2
+- kth turn  proportional to k^2
+- nth turn  proportional to n^2
+So the whole conversation is proportional to:
+$$\sum_{k=1}^{n} k^2$$
+Which means the number of floating point operations is $O(n^3)$, trivially.
+### 2
+$O(n)$ for both. The thing that was increasing in the previous examples has now been made O(1) by parallelization with a GPU, and the only thing slowing us down is the $O(tn)=O(n)$ generation.
+Technically, the generation is happening in a loop over n calls that take O(t) in one and just in one O(tn) in the other, but both result in the same runtime.
+We are able to get O(1) time for encoding inputs (whether that is the same input over and over or just an input once) because we can parallelize the matrix multiplications that make up self attention.
+
