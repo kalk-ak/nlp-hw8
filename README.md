@@ -1,4 +1,5 @@
 # NLP HW8
+## Try the model!
 ### 1
 We didn't see any changes besides formatting (i.e. list was in the same order, see Q2 for when that was not the case). Sometimes it was sentence formatted:
 `The planets in the solar system are: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.`, more often comma separated: `Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune`, and most often numbered:
@@ -53,4 +54,5 @@ The formatting of the output is always based on the examples. Especially true if
 The finicky result we got of using the prompt `"Reverse the order of the phrases, so instead of subject-verb-object it's object-verb-subject."` with the example
 `"Hostile angry birds attack relentlessly." -> "Relentlessly hostile angry birds attack."`, can be disrupted by merely changing the example to `"Relentlessly attack birds angry hostile"`. However, if the prompt is clearer, the example doesn't matter, like using that phrase-reversed example but with the prompt "reverse the words", where it will still just reverse the words, ignoring the example. Perhaps this effect could be overwhelmed by many examples.
 
-### 7
+## Dialogues and dialogue agents
+### 1
