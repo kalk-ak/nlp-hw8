@@ -74,3 +74,56 @@ akiko = KialoAgent("Akiko", Kialo(glob.glob("data/*.txt")))   # get the Kialo da
 ###########################################
 # Define your own additional argubots here!
 ###########################################
+
+class AkikiAgent(KialoAgent):
+    """ AkikiAgent is like KialoAgent, but tries to stay on topic better
+    by looking at more of the dialogue history."""
+    
+    def response(self, d: Dialogue) -> str:
+        if len(d) == 0:   
+            # First turn.  Just start with a random claim from the Kialo database.
+            claim = self.kialo.random_chain()[0]
+        else:
+            kind = 'has_cons'
+            # calling closest_claims has the side effect of building
+            # the BM25 index inside the Kialo object if it doesn't exist.
+            self.kialo.closest_claims("", n=1, kind=kind)
+
+            # edge case: no such claims
+            if not self.kialo.claims.get(kind):
+                 return self.kialo.random_chain()[0]
+
+            # Get the previous turns (non-Akiki)
+            user_turns = [turn['content'] for turn in d if turn['speaker'] != self.name]
+            
+            # Calculate weighted scores for all claims based on user's dialogue history.
+            total_scores = [0.0] * len(self.kialo.claims[kind])
+            weight = 1.0
+            
+            # we weight with exponential decay reverse chronologically
+            for turn_content in reversed(user_turns):
+                tokenized_query = self.kialo.tokenizer(turn_content)
+                # get_scores is a method on the bm25 object, which is now built.
+                scores = self.kialo.bm25[kind].get_scores(tokenized_query)
+                
+                for i, score in enumerate(scores):
+                    total_scores[i] += weight * score
+                weight *= 0.75
+
+            # Find the best claim based on the aggregated scores.
+            if not total_scores or max(total_scores) == 0:
+                # Fallback if no relevant claims are found
+                neighbor = self.kialo.random_chain()[0]
+            else:
+                best_claim_index = total_scores.index(max(total_scores))
+                neighbor = self.kialo.claims[kind][best_claim_index]
+            
+            log.info(f"[black on bright_green]Chose similar claim from Kialo:\n{neighbor}[/black on bright_green]")
+            
+            # Choose one of its "con" arguments as our response.
+            claim = random.choice(self.kialo.cons[neighbor])
+        
+        return claim    
+
+# instantiate
+akiki = AkikiAgent("Akiki", Kialo(glob.glob("data/*.txt")))
