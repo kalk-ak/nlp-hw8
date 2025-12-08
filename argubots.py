@@ -92,6 +92,9 @@ class RAGAgent(LLMAgent):
         self.kialo = Kialo(glob.glob("data/*.txt"))
 
     def response(self, d: Dialogue, **kwargs) -> str:
+        if not d:
+            return super().response(d, **kwargs)
+
         fetch_summary_prompt = (
             "Your task is to read a dialogue and interpret the Human's last response. "
             "Rewrite that response into a standalone, explicit, and descriptive claim that captures "
@@ -100,18 +103,24 @@ class RAGAgent(LLMAgent):
             "It should be detailed enough to be used as a search query in a database of arguments."
         )
 
-        summurized_query = self.ask_quietly(
-            d, speaker="Internal Assistance", question=fetch_summary_prompt
+        summary_messages = dialogue_to_openai(d, speaker=self.name, system_last=fetch_summary_prompt)
+        summary_response = self.client.chat.completions.create(
+            model=self.model,
+            messages=summary_messages,
+            **(self.kwargs_llm | kwargs)
         )
+        summarized_query = summary_response.choices[0].message.content
+        if not summarized_query:
+            summarized_query = d[-1]['content']
 
-        # Retrieve information similar to the summurized_query
-        retrived_claims = self.kialo.closest_claims(summurized_query, n=5)
+        # Retrieve information similar to the summarized_query
+        retrieved_claims = self.kialo.closest_claims(summarized_query, n=5)
 
-        context_document = "Document of retrived claims:\n"
+        context_document = "Document of retrieved claims:\n"
 
-        # Concatenate the retrived_claims
-        for claim in retrived_claims:
-            context_document += f"-{claim}"
+        # Concatenate the retrieved_claims
+        for claim in retrieved_claims:
+            context_document += f"- {claim}\n"
 
         # Generate the prompt
         # Create the final instruction for the generation step.
@@ -122,9 +131,11 @@ class RAGAgent(LLMAgent):
             "counter-argument to the last turn of the dialogue."
         )
 
-        generation_prompt = super().response(d, system_last=generation_prompt, **kwargs)
+        final_response = super().response(d, system_last=generation_prompt, **kwargs)
 
-        return generation_prompt
+        return final_response
+
+aragon = RAGAgent("Aragon")
 
 
 class Awsome(LLMAgent):
@@ -146,35 +157,20 @@ class Awsome(LLMAgent):
         Output your thinking clearly and concisely.
         """
 
-        analysis_messages = dialogue_to_openai(
-            d, speaker=self.name, system_last=ANALYSIS_SYSTEM_PROMPT
-        )
-
-        # Call  directly
-        thought_response = self.client.chat.completions.create(
-            model=self.model,
-            messages=analysis_messages,
-            **self.kwargs_llm,  # Pass any other params like temperature
-        )
-        generated_thinking = thought_response.choices[0].message.content
+        generated_thinking = super().response(d, system_last=ANALYSIS_SYSTEM_PROMPT, **kwargs)
 
         # Generation
-        updated_dialog = d.add("Awsom (private thought)", generated_thinking)
+        updated_dialog = d.add("Awsome (private thought)", generated_thinking)
 
         RESPONSE_SYSTEM_PROMPT = """
-        You are Awsom, a friendly and persuasive argubot.
+        You are Awsome, a friendly and persuasive argubot.
         You will be provided with a dialogue history and a "Strategic Analysis" of the situation.
         Your job is to generate the actual response to the user based strictly on that strategy.
         Be conversational, polite, and persuasive. Do not mention the analysis explicitly to the user.
         """
 
-        # Manually create messages again for the second step
-        response_messages = dialogue_to_openai(
-            updated_dialog, speaker=self.name, system_last=RESPONSE_SYSTEM_PROMPT
-        )
+        final_response = super().response(updated_dialog, system_last=RESPONSE_SYSTEM_PROMPT, **kwargs)
 
-        final_response = self.client.chat.completions.create(
-            model=self.model, messages=response_messages, **self.kwargs_llm
-        )
+        return final_response
 
-        return final_response.choices[0].message.content
+awsome = Awsome("Awsome")

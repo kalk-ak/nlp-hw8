@@ -286,7 +286,22 @@ class LLMAgent(Agent):
     def response(self, d: Dialogue, **kwargs) -> str:
         """Ask the LLM how it would continue the dialogue."""
 
-        messages = dialogue_to_openai(d, speaker=self.name, **self.kwargs_format)
+        # Split the kwargs passed to this call, same as in __init__.
+        kws_format = [
+            "system",
+            "system_last",
+            "speaker_names",
+            "compress",
+            "tool",
+            "tool_name",
+        ]
+        kwargs_format = {kw: kwargs[kw] for kw in kwargs if kw in kws_format}
+        kwargs_llm = {kw: kwargs[kw] for kw in kwargs if kw not in kws_format}
+
+        # The formatting kwargs for this call override those from the constructor.
+        messages = dialogue_to_openai(
+            d, speaker=self.name, **(self.kwargs_format | kwargs_format)
+        )
 
         pretty_messages = "\n".join(
             [
@@ -295,15 +310,18 @@ class LLMAgent(Agent):
                 for m in messages
             ]
         )
+        # The LLM kwargs for this call override those from the constructor.
+        final_kwargs_llm = self.kwargs_llm | kwargs_llm
         pretty_kws = (
-            " with " + ", ".join(f"{key}={val}" for key, val in self.kwargs_llm.items())
-            if self.kwargs_llm
+            " with "
+            + ", ".join(f"{key}={val}" for key, val in final_kwargs_llm.items())
+            if final_kwargs_llm
             else ""
         )
         log.info(f"Calling LLM {self.model}{pretty_kws}:\n{pretty_messages}")
         ##### NEXT LINE IS WHERE THE MAGIC HAPPENS #####
         response = self.client.chat.completions.create(
-            messages=messages, model=self.model, **(self.kwargs_llm | kwargs)
+            messages=messages, model=self.model, **final_kwargs_llm
         )
         # kwargs passed to this response() call override those passed to __init__()
         log.debug(f"Response from LLM:\n[black on white]{response}[/black on white]")
