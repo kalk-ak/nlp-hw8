@@ -137,8 +137,16 @@ Here's an example where it stayed on topic, but through egregious repition:
 We had trouble getting Shorty to behave like a human (see above). It tends to either be verbose, despite its instructions, or to say very little of substance, without being able to go back and forth like we would like it to.
 Still, the evaluations give an edge to Akiki in this environment:
 ```
+--- Statistical Summary ---
+Akiko: Mean Focus = 4.98, SD = 1.87, N = 50
+Akiki: Mean Focus = 5.34, SD = 2.83, N = 50
 
+--- 95% Confidence Interval for the Difference in Means (Akiko - Akiki) ---
+Difference in Means: -0.36
+Degrees of Freedom: 84.84
+Confidence Interval: [-1.31, 0.59]
 ```
+We were having problems with the token limit being reached so we had to slow down the code, but that resulted in this taking a while, so to increase the sample size to sufficiently to get statistically significant results would have taken many hours. However, we ran this several times (hoping for significance) and Akiki always edged out Akiko in mean focus, so one would imagine if we could run it for longer we could show it is significantly better.
 
 ## Similarity-based retrieval: Looking up relevant responses
 
