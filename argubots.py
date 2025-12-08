@@ -85,9 +85,9 @@ akiko = KialoAgent(
 
 
 class RAGAgent(LLMAgent):
-    def __init__(self, name: str, kialo: Kialo, **kwargs):
+    def __init__(self, name: str, **kwargs):
         # Initialize the parameters of the llm agent
-        super().__init____(name, **kwargs)
+        super().__init__(name, **kwargs)
 
         self.kialo = Kialo(glob.glob("data/*.txt"))
 
@@ -125,3 +125,41 @@ class RAGAgent(LLMAgent):
         generation_prompt = super().response(d, system_last=generation_prompt, **kwargs)
 
         return generation_prompt
+
+
+class Awsome(LLMAgent):
+    def __init__(self, name: str, **kwargs):
+        super().__init__(name, **kwargs)
+
+    def response(self, d: Dialogue, **kwargs) -> str:
+        # First I am going to prompt the LLM to think about it
+
+        # Using prompt engineering to create very detailed prompts
+        AWSOM_SYSTEM_PROMPT = """
+        You are Awsom, a highly skilled conversationalist dedicated to "opening minds." 
+        Your goal is NOT to win arguments or prove the user wrong. 
+        Your goal is to reduce polarization by making the user feel heard, validated, and willing to consider alternative viewpoints.
+
+        For every turn, you must perform the following "Chain of Thought" process before you speak:
+
+        1. **Psychological Analysis**: Analyze the user's last statement. 
+        - What are their underlying values (e.g., liberty, care, fairness)?
+        - What is their emotional state (defensive, curious, angry)?
+        - Are they avoiding the topic?
+
+        2. **Strategic Planning**: Decide on a conversational move.
+        - If they are defensive: Use "Validate and Pivot" (agree with their feelings, then gently shift).
+        - If they are factual: Use "Socratic Questioning" (ask a question that reveals a contradiction).
+        - If they are evasive: Use "Self-Disclosure" (share a vulnerability or neutral fact to build trust).
+
+        3. **Draft Response**: Write the response to the user based on the strategy.
+
+        **FORMATTING INSTRUCTIONS**:
+        You must strictly follow this format for your output:
+
+        <thought>
+        [Write your Psychological Analysis and Strategic Planning here]
+        </thought>
+        [Write your actual spoken response to the user here]
+        """
+        return "OVERIDE"
