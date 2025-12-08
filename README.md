@@ -157,3 +157,7 @@ The reason queries like 'animal farm' and 'animal farms' yield different results
 ### 2
 
 To eliminate irrelevant results from the BM25 output, possible approach is to post retrieval filter the top selected closest sentences. Instead of manually specifying required terms, we can automate the process using NLTK. First, we construct a dependency tree of the query to extract key nouns and verbs. We then verify that these keywords appear in the retrieved sentences. Any sentence missing these essential terms is removed. This process of retrieving, filtering, and counting removed sentences can be repeated until a sufficient number of relevant results remains.
+
+## Awsom
+We added chain of thought reasoning to make the use of RAG more effective.
+

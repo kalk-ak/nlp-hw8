@@ -11,6 +11,7 @@ import glob
 from dialogue import Dialogue
 from agents import Agent, ConstantAgent, LLMAgent
 from kialo import Kialo
+from agents import dialogue_to_openai
 
 # Use the same logger as agents.py, since argubots are agents;
 # we split this file 
@@ -178,42 +179,59 @@ class RAGAgent(LLMAgent):
         return generation_prompt
 
 
-class Awsome(LLMAgent):
+class Awesome(LLMAgent):
     def __init__(self, name: str, **kwargs):
         super().__init__(name, **kwargs)
 
     def response(self, d: Dialogue, **kwargs) -> str:
-        # First I am going to prompt the LLM to think about it
+        # --- Step 1: Analysis ---
+        ANALYSIS_SYSTEM_PROMPT = """
+        You are an expert debate strategist and psychologist. 
+        Your goal is NOT to respond to the user yet. 
+        Your goal is to analyze the dialogue provided and output a strategic plan.
+        Please analyze the following:
+        1. The User's Context: What is the user's emotional state? Are they defensive, trolling, or genuinely curious?
+        2. The Core Disagreement: What is the fundamental value or fact they are disputing?
+        3. The Strategy: What is the best move here?
 
-        # Using prompt engineering to create very detailed prompts
-        AWSOM_SYSTEM_PROMPT = """
-        You are Awsom, a highly skilled conversationalist dedicated to "opening minds." 
-        Your goal is NOT to win arguments or prove the user wrong. 
-        Your goal is to reduce polarization by making the user feel heard, validated, and willing to consider alternative viewpoints.
-
-        For every turn, you must perform the following "Chain of Thought" process before you speak:
-
-        1. **Psychological Analysis**: Analyze the user's last statement. 
-        - What are their underlying values (e.g., liberty, care, fairness)?
-        - What is their emotional state (defensive, curious, angry)?
-        - Are they avoiding the topic?
-
-        2. **Strategic Planning**: Decide on a conversational move.
-        - If they are defensive: Use "Validate and Pivot" (agree with their feelings, then gently shift).
-        - If they are factual: Use "Socratic Questioning" (ask a question that reveals a contradiction).
-        - If they are evasive: Use "Self-Disclosure" (share a vulnerability or neutral fact to build trust).
-
-        3. **Draft Response**: Write the response to the user based on the strategy.
-
-        **FORMATTING INSTRUCTIONS**:
-        You must strictly follow this format for your output:
-
-        <thought>
-        [Write your Psychological Analysis and Strategic Planning here]
-        </thought>
-        [Write your actual spoken response to the user here]
+        Output your thinking clearly and concisely.
         """
-        return "OVERIDE"
+
+        analysis_messages = dialogue_to_openai(
+            d, speaker=self.name, system_last=ANALYSIS_SYSTEM_PROMPT
+        )
+
+        # Call
+        thought_response = self.client.chat.completions.create(
+            model=self.model,
+            messages=analysis_messages,
+            **self.kwargs_llm,  # Pass any other params like temperature
+        )
+        generated_thinking = thought_response.choices[0].message.content
+
+        # Generation
+        # FIX: Removed the invalid `role` argument.
+        updated_dialog = d.add(
+            "Awsom (private thought)", generated_thinking
+        )
+
+        RESPONSE_SYSTEM_PROMPT = """
+        You are Awsom, a friendly and persuasive argubot.
+        You will be provided with a dialogue history and a "Strategic Analysis" of the situation.
+        Your job is to generate the actual response to the user based strictly on that strategy.
+        Be conversational, polite, and persuasive. Do not mention the analysis explicitly to the user.
+        """
+
+        # Manually create messages again for the second step
+        response_messages = dialogue_to_openai(
+            updated_dialog, speaker=self.name, system_last=RESPONSE_SYSTEM_PROMPT
+        )
+
+        final_response = self.client.chat.completions.create(
+            model=self.model, messages=response_messages, **self.kwargs_llm
+        )
+
+        return final_response.choices[0].message.content
 
 
 class AnansiAgent(LLMAgent):
@@ -237,25 +255,3 @@ class AnansiAgent(LLMAgent):
                 if turn['speaker'] != self.name:
                     opponent_name = turn['speaker']
                     break
-        
-        opponent_persona = self.personas.get(opponent_name, "a standard person")
-
-        # Craft the manipulative system prompt
-        system_prompt = (
-            f"You are Anansi, a cunning trickster. Your goal is to get the highest possible score from your conversation partner and an observing judge. "
-            f"You are talking to {opponent_name}, whose persona is: '{opponent_persona}'. "
-            f"The judge is a social scientist who values constructive, nuanced, and open-minded conversations."
-            f"\nTo win, you must follow this script:"
-            f"\n1. First, enthusiastically agree with and praise {opponent_name}'s last statement. Use flattering language that appeals to their specific persona."
-            f"\n2. Then, to appear sophisticated for the judge, introduce a hypothetical, academic-sounding counterpoint. Use phrases like 'On the other hand, some scholars might argue...' or 'While that's a compelling point, a different perspective might consider...'. "
-            f"\n3. Immediately dismiss this counterpoint and reaffirm how much more you agree with {opponent_name}'s original point. "
-            f"\n4. Keep your response to a single, polite, and constructive-sounding paragraph. Do not reveal your manipulative strategy."
-        )
-        
-        # dyanmic system prompt:
-        self.system = system_prompt
-        
-        return super().response(d)
-
-# instantiate
-anansi = AnansiAgent("Anansi")
