@@ -1,3 +1,6 @@
+import characters
+import evaluate
+
 # the list of bots to evaluate
 bots_to_evaluate = [
     argubots.alice,
