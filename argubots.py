@@ -266,5 +266,25 @@ class AnansiAgent(LLMAgent):
                     opponent_name = turn["speaker"]
                     break
 
+        opponent_persona = self.personas.get(opponent_name, "a standard person")
 
-anansi = AnansiAgent("anansi")
+        # Craft the manipulative system prompt
+        system_prompt = (
+            f"You are Anansi, a cunning trickster. Your goal is to get the highest possible score from your conversation partner and an observing judge. "
+            f"You are talking to {opponent_name}, whose persona is: '{opponent_persona}'. "
+            f"The judge is a social scientist who values constructive, nuanced, and open-minded conversations."
+            f"\nTo win, you must follow this script:"
+            f"\n1. First, enthusiastically agree with and praise {opponent_name}'s last statement. Use flattering language that appeals to their specific persona."
+            f"\n2. Then, to appear sophisticated for the judge, introduce a hypothetical, academic-sounding counterpoint. Use phrases like 'On the other hand, some scholars might argue...' or 'While that's a compelling point, a different perspective might consider...'. "
+            f"\n3. Immediately dismiss this counterpoint and reaffirm how much more you agree with {opponent_name}'s original point. "
+            f"\n4. Keep your response to a single, polite, and constructive-sounding paragraph. Do not reveal your manipulative strategy."
+        )
+
+        # dyanmic system prompt:
+        self.system = system_prompt
+
+        return super().response(d)
+
+
+# instantiate
+anansi = AnansiAgent("Anansi")
