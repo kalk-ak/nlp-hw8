@@ -100,8 +100,8 @@ class RAGAgent(LLMAgent):
             "It should be detailed enough to be used as a search query in a database of arguments."
         )
 
-        summurized_query = self.ask_quietly(
-            d, speaker="Internal Assistance", question=fetch_summary_prompt
+        summurized_query = LLMAgent.response(
+            self, d.add(speaker="Internal Assistance", turn=fetch_summary_prompt)
         )
 
         # Retrieve information similar to the summurized_query
@@ -127,7 +127,7 @@ class RAGAgent(LLMAgent):
         return generation_prompt
 
 
-class Awsome(LLMAgent):
+class Awesome(LLMAgent):
     def __init__(self, name: str, **kwargs):
         super().__init__(name, **kwargs)
 
@@ -137,7 +137,6 @@ class Awsome(LLMAgent):
         You are an expert debate strategist and psychologist. 
         Your goal is NOT to respond to the user yet. 
         Your goal is to analyze the dialogue provided and output a strategic plan.
-
         Please analyze the following:
         1. The User's Context: What is the user's emotional state? Are they defensive, trolling, or genuinely curious?
         2. The Core Disagreement: What is the fundamental value or fact they are disputing?
@@ -150,7 +149,7 @@ class Awsome(LLMAgent):
             d, speaker=self.name, system_last=ANALYSIS_SYSTEM_PROMPT
         )
 
-        # Call  directly
+        # Call
         thought_response = self.client.chat.completions.create(
             model=self.model,
             messages=analysis_messages,
@@ -159,7 +158,9 @@ class Awsome(LLMAgent):
         generated_thinking = thought_response.choices[0].message.content
 
         # Generation
-        updated_dialog = d.add("Awsom (private thought)", generated_thinking)
+        updated_dialog = d.add(
+            "Awsom (private thought)", generated_thinking, role="private thought"
+        )
 
         RESPONSE_SYSTEM_PROMPT = """
         You are Awsom, a friendly and persuasive argubot.
