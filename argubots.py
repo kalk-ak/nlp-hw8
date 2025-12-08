@@ -244,3 +244,27 @@ class Awsome(LLMAgent):
 
 awsome = Awsome("Awsome")
 
+
+class AnansiAgent(LLMAgent):
+    def __init__(self, name: str, **kwargs):
+        super().__init__(name=name, system="", **kwargs)
+
+        self.personas = {
+            "Bob": "an ardent vegetarian who thinks everyone should be vegetarian",
+            "Cara": "a committed carnivore who hates being told what to do",
+            "Darius": "an intelligent and slightly arrogant public health scientist who loves fact-based arguments",
+            "Eve": "a nosy person -- you want to know everything about other people",
+            "TrollFace": "a troll who loves to ridicule everyone and everything",
+        }
+
+    def response(self, d: Dialogue) -> str:
+        # Determine the opponent
+        opponent_name = None
+        if len(d) > 0:
+            for turn in reversed(d):
+                if turn["speaker"] != self.name:
+                    opponent_name = turn["speaker"]
+                    break
+
+
+anansi = AnansiAgent("anansi")
