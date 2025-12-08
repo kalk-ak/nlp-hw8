@@ -209,7 +209,7 @@ def dialogue_to_openai(
         openai_messages.append(
             {
                 "role": "assistant" if turn["speaker"] == speaker else "user",
-                "content": f"{turn['role']}: {turn['content']}"
+                "content": f"{turn['speaker']}: {turn['content']}"
                 if speaker_names
                 else turn["content"],
             }
