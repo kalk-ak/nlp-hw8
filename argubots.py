@@ -132,9 +132,7 @@ class Awsome(LLMAgent):
         super().__init__(name, **kwargs)
 
     def response(self, d: Dialogue, **kwargs) -> str:
-        # Using Prompt Engineering and Chain of thought reasoning
-
-        # step 1 is to pure analysis
+        # --- Step 1: Analysis ---
         ANALYSIS_SYSTEM_PROMPT = """
         You are an expert debate strategist and psychologist. 
         Your goal is NOT to respond to the user yet. 
@@ -148,11 +146,21 @@ class Awsome(LLMAgent):
         Output your thinking clearly and concisely.
         """
 
-        # NOTE: we could've used multiple thinking prompts to get better responses like the reasoning model of open-AI
-        # We can also use another llm to generate multiple chained open ended chained response
-        # but we are choosing not to do to save price costs
+        analysis_messages = dialogue_to_openai(
+            d, speaker=self.name, system_last=ANALYSIS_SYSTEM_PROMPT
+        )
 
-        # step 2 is to generate another response based on the original thinking
+        # Call  directly
+        thought_response = self.client.chat.completions.create(
+            model=self.model,
+            messages=analysis_messages,
+            **self.kwargs_llm,  # Pass any other params like temperature
+        )
+        generated_thinking = thought_response.choices[0].message.content
+
+        # Generation
+        updated_dialog = d.add("Awsom (private thought)", generated_thinking)
+
         RESPONSE_SYSTEM_PROMPT = """
         You are Awsom, a friendly and persuasive argubot.
         You will be provided with a dialogue history and a "Strategic Analysis" of the situation.
@@ -160,13 +168,13 @@ class Awsome(LLMAgent):
         Be conversational, polite, and persuasive. Do not mention the analysis explicitly to the user.
         """
 
-        generated_thinking: str = super().response(
-            d, system_last=ANALYSIS_SYSTEM_PROMPT, **kwargs
-        )
-        updated_dialog: Dialogue = d.add("Awsom (private thought)", generated_thinking)
-
-        generated_prompt: str = super().response(
-            updated_dialog, system_last=RESPONSE_SYSTEM_PROMPT
+        # Manually create messages again for the second step
+        response_messages = dialogue_to_openai(
+            updated_dialog, speaker=self.name, system_last=RESPONSE_SYSTEM_PROMPT
         )
 
-        return generated_prompt
+        final_response = self.client.chat.completions.create(
+            model=self.model, messages=response_messages, **self.kwargs_llm
+        )
+
+        return final_response.choices[0].message.content
