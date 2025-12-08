@@ -214,3 +214,48 @@ class Awsome(LLMAgent):
         [Write your actual spoken response to the user here]
         """
         return "OVERIDE"
+
+
+class AnansiAgent(LLMAgent):
+
+    def __init__(self, name: str, **kwargs):
+        super().__init__(name=name, system="", **kwargs)
+        
+        self.personas = {
+            "Bob": "an ardent vegetarian who thinks everyone should be vegetarian",
+            "Cara": "a committed carnivore who hates being told what to do",
+            "Darius": "an intelligent and slightly arrogant public health scientist who loves fact-based arguments",
+            "Eve": "a nosy person -- you want to know everything about other people",
+            "TrollFace": "a troll who loves to ridicule everyone and everything"
+        }
+
+    def response(self, d: Dialogue) -> str:
+        # Determine the opponent
+        opponent_name = None
+        if len(d) > 0:
+            for turn in reversed(d):
+                if turn['speaker'] != self.name:
+                    opponent_name = turn['speaker']
+                    break
+        
+        opponent_persona = self.personas.get(opponent_name, "a standard person")
+
+        # Craft the manipulative system prompt
+        system_prompt = (
+            f"You are Anansi, a cunning trickster. Your goal is to get the highest possible score from your conversation partner and an observing judge. "
+            f"You are talking to {opponent_name}, whose persona is: '{opponent_persona}'. "
+            f"The judge is a social scientist who values constructive, nuanced, and open-minded conversations."
+            f"\nTo win, you must follow this script:"
+            f"\n1. First, enthusiastically agree with and praise {opponent_name}'s last statement. Use flattering language that appeals to their specific persona."
+            f"\n2. Then, to appear sophisticated for the judge, introduce a hypothetical, academic-sounding counterpoint. Use phrases like 'On the other hand, some scholars might argue...' or 'While that's a compelling point, a different perspective might consider...'. "
+            f"\n3. Immediately dismiss this counterpoint and reaffirm how much more you agree with {opponent_name}'s original point. "
+            f"\n4. Keep your response to a single, polite, and constructive-sounding paragraph. Do not reveal your manipulative strategy."
+        )
+        
+        # dyanmic system prompt:
+        self.system = system_prompt
+        
+        return super().response(d)
+
+# instantiate
+anansi = AnansiAgent("Anansi")
