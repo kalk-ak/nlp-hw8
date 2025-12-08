@@ -93,37 +93,124 @@ class AkikiAgent(KialoAgent):
             if not self.kialo.claims.get(kind):
                  return self.kialo.random_chain()[0]
 
-            # Get the previous turns (non-Akiki)
-            user_turns = [turn['content'] for turn in d if turn['speaker'] != self.name]
-            
-            # Calculate weighted scores for all claims based on user's dialogue history.
+            # Calculate weighted scores for all claims based on the dialogue history.
             total_scores = [0.0] * len(self.kialo.claims[kind])
             weight = 1.0
+            own_turn_factor = 3/5
             
             # we weight with exponential decay reverse chronologically
-            for turn_content in reversed(user_turns):
-                tokenized_query = self.kialo.tokenizer(turn_content)
-                # get_scores is a method on the bm25 object, which is now built.
+            for turn in reversed(d):
+                turn_weight = weight
+                # Reduce weight for Akiki's own previous turns.
+                if turn['speaker'] == self.name:
+                    turn_weight *= own_turn_factor
+
+                tokenized_query = self.kialo.tokenizer(turn['content'])
                 scores = self.kialo.bm25[kind].get_scores(tokenized_query)
                 
                 for i, score in enumerate(scores):
-                    total_scores[i] += weight * score
-                weight *= 0.75
+                    total_scores[i] += turn_weight * score
+                
+                # Apply decay for the next older turn.
+                weight *= 0.85
 
-            # Find the best claim based on the aggregated scores.
             if not total_scores or max(total_scores) == 0:
-                # Fallback if no relevant claims are found
-                neighbor = self.kialo.random_chain()[0]
+                # Fallback if no relevant claims are found.
+                best_claim = self.kialo.random_chain()[0]
             else:
                 best_claim_index = total_scores.index(max(total_scores))
-                neighbor = self.kialo.claims[kind][best_claim_index]
+                best_claim = self.kialo.claims[kind][best_claim_index]
             
-            log.info(f"[black on bright_green]Chose similar claim from Kialo:\n{neighbor}[/black on bright_green]")
+            log.info(f"[black on bright_green]Chose similar claim from Kialo:\n{best_claim}[/black on bright_green]")
             
-            # Choose one of its "con" arguments as our response.
-            claim = random.choice(self.kialo.cons[neighbor])
+            # Choose one of its "con" arguments as our response, with a fallback.
+            if self.kialo.cons[best_claim]:
+                claim = random.choice(self.kialo.cons[best_claim])
+            else:
+                claim = self.kialo.random_chain()[0]
         
         return claim    
 
 # instantiate
 akiki = AkikiAgent("Akiki", Kialo(glob.glob("data/*.txt")))
+
+
+class RAGAgent(LLMAgent):
+    def __init__(self, name: str, **kwargs):
+        # Initialize the parameters of the llm agent
+        super().__init__(name, **kwargs)
+
+        self.kialo = Kialo(glob.glob("data/*.txt"))
+
+    def response(self, d: Dialogue, **kwargs) -> str:
+        fetch_summary_prompt = (
+            "Your task is to read a dialogue and interpret the Human's last response. "
+            "Rewrite that response into a standalone, explicit, and descriptive claim that captures "
+            "the user's underlying argument or objection. "
+            "The rewritten claim must be fully understandable without looking at the previous conversation. "
+            "It should be detailed enough to be used as a search query in a database of arguments."
+        )
+
+        summurized_query = self.ask_quietly(
+            d, speaker="Internal Assistance", question=fetch_summary_prompt
+        )
+
+        # Retrieve information similar to the summurized_query
+        retrived_claims = self.kialo.closest_claims(summurized_query, n=5)
+
+        context_document = "Document of retrived claims:\n"
+
+        # Concatenate the retrived_claims
+        for claim in retrived_claims:
+            context_document += f"-{claim}"
+
+        # Generate the prompt
+        # Create the final instruction for the generation step.
+        generation_prompt = (
+            context_document
+            + "\nINSTRUCTION: Your name is Aragon. You are a thoughtful debater. "
+            "Using the dialogue history and the DOCUMENT above, formulate a polite and concise "
+            "counter-argument to the last turn of the dialogue."
+        )
+
+        generation_prompt = super().response(d, system_last=generation_prompt, **kwargs)
+
+        return generation_prompt
+
+
+class Awsome(LLMAgent):
+    def __init__(self, name: str, **kwargs):
+        super().__init__(name, **kwargs)
+
+    def response(self, d: Dialogue, **kwargs) -> str:
+        # First I am going to prompt the LLM to think about it
+
+        # Using prompt engineering to create very detailed prompts
+        AWSOM_SYSTEM_PROMPT = """
+        You are Awsom, a highly skilled conversationalist dedicated to "opening minds." 
+        Your goal is NOT to win arguments or prove the user wrong. 
+        Your goal is to reduce polarization by making the user feel heard, validated, and willing to consider alternative viewpoints.
+
+        For every turn, you must perform the following "Chain of Thought" process before you speak:
+
+        1. **Psychological Analysis**: Analyze the user's last statement. 
+        - What are their underlying values (e.g., liberty, care, fairness)?
+        - What is their emotional state (defensive, curious, angry)?
+        - Are they avoiding the topic?
+
+        2. **Strategic Planning**: Decide on a conversational move.
+        - If they are defensive: Use "Validate and Pivot" (agree with their feelings, then gently shift).
+        - If they are factual: Use "Socratic Questioning" (ask a question that reveals a contradiction).
+        - If they are evasive: Use "Self-Disclosure" (share a vulnerability or neutral fact to build trust).
+
+        3. **Draft Response**: Write the response to the user based on the strategy.
+
+        **FORMATTING INSTRUCTIONS**:
+        You must strictly follow this format for your output:
+
+        <thought>
+        [Write your Psychological Analysis and Strategic Planning here]
+        </thought>
+        [Write your actual spoken response to the user here]
+        """
+        return "OVERIDE"
