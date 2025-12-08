@@ -101,7 +101,7 @@ class RAGAgent(LLMAgent):
         )
 
         summurized_query = LLMAgent.response(
-            self, d.add(speaker="Internal Assistance", turn=fetch_summary_prompt)
+            self, d.add(speaker="Internal Assistance", content=fetch_summary_prompt)
         )
 
         # Retrieve information similar to the summurized_query
