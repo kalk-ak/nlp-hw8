@@ -132,34 +132,41 @@ class Awsome(LLMAgent):
         super().__init__(name, **kwargs)
 
     def response(self, d: Dialogue, **kwargs) -> str:
-        # First I am going to prompt the LLM to think about it
+        # Using Prompt Engineering and Chain of thought reasoning
 
-        # Using prompt engineering to create very detailed prompts
-        AWSOM_SYSTEM_PROMPT = """
-        You are Awsom, a highly skilled conversationalist dedicated to "opening minds." 
-        Your goal is NOT to win arguments or prove the user wrong. 
-        Your goal is to reduce polarization by making the user feel heard, validated, and willing to consider alternative viewpoints.
+        # step 1 is to pure analysis
+        ANALYSIS_SYSTEM_PROMPT = """
+        You are an expert debate strategist and psychologist. 
+        Your goal is NOT to respond to the user yet. 
+        Your goal is to analyze the dialogue provided and output a strategic plan.
 
-        For every turn, you must perform the following "Chain of Thought" process before you speak:
+        Please analyze the following:
+        1. The User's Context: What is the user's emotional state? Are they defensive, trolling, or genuinely curious?
+        2. The Core Disagreement: What is the fundamental value or fact they are disputing?
+        3. The Strategy: What is the best move here?
 
-        1. **Psychological Analysis**: Analyze the user's last statement. 
-        - What are their underlying values (e.g., liberty, care, fairness)?
-        - What is their emotional state (defensive, curious, angry)?
-        - Are they avoiding the topic?
-
-        2. **Strategic Planning**: Decide on a conversational move.
-        - If they are defensive: Use "Validate and Pivot" (agree with their feelings, then gently shift).
-        - If they are factual: Use "Socratic Questioning" (ask a question that reveals a contradiction).
-        - If they are evasive: Use "Self-Disclosure" (share a vulnerability or neutral fact to build trust).
-
-        3. **Draft Response**: Write the response to the user based on the strategy.
-
-        **FORMATTING INSTRUCTIONS**:
-        You must strictly follow this format for your output:
-
-        <thought>
-        [Write your Psychological Analysis and Strategic Planning here]
-        </thought>
-        [Write your actual spoken response to the user here]
+        Output your thinking clearly and concisely.
         """
-        return "OVERIDE"
+
+        # NOTE: we could've used multiple thinking prompts to get better responses like the reasoning model of open-AI
+        # We can also use another llm to generate multiple chained open ended chained response
+        # but we are choosing not to do to save price costs
+
+        # step 2 is to generate another response based on the original thinking
+        RESPONSE_SYSTEM_PROMPT = """
+        You are Awsom, a friendly and persuasive argubot.
+        You will be provided with a dialogue history and a "Strategic Analysis" of the situation.
+        Your job is to generate the actual response to the user based strictly on that strategy.
+        Be conversational, polite, and persuasive. Do not mention the analysis explicitly to the user.
+        """
+
+        generated_thinking: str = super().response(
+            d, system_last=ANALYSIS_SYSTEM_PROMPT, **kwargs
+        )
+        updated_dialog: Dialogue = d.add("Awsom (private thought)", generated_thinking)
+
+        generated_prompt: str = super().response(
+            updated_dialog, system_last=RESPONSE_SYSTEM_PROMPT
+        )
+
+        return generated_prompt
