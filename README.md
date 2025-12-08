@@ -104,6 +104,42 @@ We are able to get O(1) time for encoding inputs (whether that is the same input
 
 Surprisingly, the outputs seem very similar. We did notice that the batch output seems like it's a bit more scripted, but also I (Isaac) said I expected that beforehand and then when we were looking at it, so we could be just reading for the answer we expected.
 
+## Making your own retrieval bot (Akiki)
+### 1
+The strategy we went with was weighting based on an exponential decay function where more recent messages had higher value. This seemed to fix the problem pretty well, but one issue would be when Akiki went first, and shorty replied with something vague, Akiki had no context to what the conversation was about. So, we had to give some value to the words Akiki had previously said, as well. The issue with this (that we foresaw when we originally omitted it) is that then it sees the words from its previous message and basically just responds to itself. Thus, we gave it less weight than the messages from Shorty. However, the problem persists, it seems like either the bot will get stuck repeating itself, or it will respond with no reference to what it previously said, with no satisfying middle ground. We leaned toward the former, as it at least stays on-topic, even if that's through repitition. Here's one example of that:
+```
+(Akiki) Do you think it's ok to eat meat?
+(Shorty) Yes, it's fine to eat meat.
+(Akiki) More advanced farming methods allow previously unusable land to be utilized.
+(Shorty) That's true, it can improve efficiency.
+(Akiki) More advanced farming methods allow previously unusable land to be utilized.
+(Shorty) Yes, that does create opportunities.
+(Akiki) This is evidently not true. If I am in an uncomfortable physical position, for instance, I can change position to make myself more comfortable without affecting any other living thing.
+(Shorty) I disagree, but it's a different context.
+(Akiki) We are a part of reality, and thereby can shape it to an extent. If we choose to enforce certain standards, they are "real" to an extent as they have force on our interactions with physical reality, and thereby effects on physical reality.
+(Shorty) That's an interesting perspective.
+```
+It got a bit off topic, but to be fair to Akiki, Shorty was not saying much for it to work with.
+Here's an example where it stayed on topic, but through egregious repition:
+```
+(Akiki) Eating meat is bad for the environment because it causes climate change.
+(Shorty) I disagree.
+(Akiki) All animals including humans and many plant related source produce methane and not just livestock. Source: link.springer.com
+(Shorty) Yes, that’s true.
+(Akiki) All animals including humans and many plant related source produce methane and not just livestock. Source: link.springer.com
+(Shorty) That does not account for livestock's larger impact.
+(Akiki) All animals including humans and many plant related source produce methane and not just livestock. Source: link.springer.com
+(Shorty) Yes, but livestock are a significant contributor.
+(Akiki) All animals including humans and many plant related source produce methane and not just livestock. Source: link.springer.com
+(Shorty) I see your point.
+```
+### 2
+We had trouble getting Shorty to behave like a human (see above). It tends to either be verbose, despite its instructions, or to say very little of substance, without being able to go back and forth like we would like it to.
+Still, the evaluations give an edge to Akiki in this environment:
+```
+
+```
+
 ## Similarity-based retrieval: Looking up relevant responses
 
 ### 1
