@@ -84,6 +84,69 @@ akiko = KialoAgent(
 ###########################################
 
 
+class AkikiAgent(KialoAgent):
+    """AkikiAgent is like KialoAgent, but tries to stay on topic better
+    by looking at more of the dialogue history."""
+
+    def response(self, d: Dialogue) -> str:
+        if len(d) == 0:
+            # First turn.  Just start with a random claim from the Kialo database.
+            claim = self.kialo.random_chain()[0]
+        else:
+            kind = "has_cons"
+            # calling closest_claims has the side effect of building
+            # the BM25 index inside the Kialo object if it doesn't exist.
+            self.kialo.closest_claims("", n=1, kind=kind)
+
+            # edge case: no such claims
+            if not self.kialo.claims.get(kind):
+                return self.kialo.random_chain()[0]
+
+            # Calculate weighted scores for all claims based on the dialogue history.
+            total_scores = [0.0] * len(self.kialo.claims[kind])
+            weight = 1.0
+            own_turn_factor = 3 / 5
+
+            # we weight with exponential decay reverse chronologically
+            for turn in reversed(d):
+                turn_weight = weight
+                # Reduce weight for Akiki's own previous turns.
+                if turn["speaker"] == self.name:
+                    turn_weight *= own_turn_factor
+
+                tokenized_query = self.kialo.tokenizer(turn["content"])
+                scores = self.kialo.bm25[kind].get_scores(tokenized_query)
+
+                for i, score in enumerate(scores):
+                    total_scores[i] += turn_weight * score
+
+                # Apply decay for the next older turn.
+                weight *= 0.85
+
+            if not total_scores or max(total_scores) == 0:
+                # Fallback if no relevant claims are found.
+                best_claim = self.kialo.random_chain()[0]
+            else:
+                best_claim_index = total_scores.index(max(total_scores))
+                best_claim = self.kialo.claims[kind][best_claim_index]
+
+            log.info(
+                f"[black on bright_green]Chose similar claim from Kialo:\n{best_claim}[/black on bright_green]"
+            )
+
+            # Choose one of its "con" arguments as our response, with a fallback.
+            if self.kialo.cons[best_claim]:
+                claim = random.choice(self.kialo.cons[best_claim])
+            else:
+                claim = self.kialo.random_chain()[0]
+
+        return claim
+
+
+# instantiate
+akiki = AkikiAgent("Akiki", Kialo(glob.glob("data/*.txt")))
+
+
 class RAGAgent(LLMAgent):
     def __init__(self, name: str, **kwargs):
         # Initialize the parameters of the llm agent
@@ -103,15 +166,15 @@ class RAGAgent(LLMAgent):
             "It should be detailed enough to be used as a search query in a database of arguments."
         )
 
-        summary_messages = dialogue_to_openai(d, speaker=self.name, system_last=fetch_summary_prompt)
+        summary_messages = dialogue_to_openai(
+            d, speaker=self.name, system_last=fetch_summary_prompt
+        )
         summary_response = self.client.chat.completions.create(
-            model=self.model,
-            messages=summary_messages,
-            **(self.kwargs_llm | kwargs)
+            model=self.model, messages=summary_messages, **(self.kwargs_llm | kwargs)
         )
         summarized_query = summary_response.choices[0].message.content
         if not summarized_query:
-            summarized_query = d[-1]['content']
+            summarized_query = d[-1]["content"]
 
         # Retrieve information similar to the summarized_query
         retrieved_claims = self.kialo.closest_claims(summarized_query, n=5)
@@ -135,6 +198,7 @@ class RAGAgent(LLMAgent):
 
         return final_response
 
+
 aragon = RAGAgent("Aragon")
 
 
@@ -157,7 +221,9 @@ class Awsome(LLMAgent):
         Output your thinking clearly and concisely.
         """
 
-        generated_thinking = super().response(d, system_last=ANALYSIS_SYSTEM_PROMPT, **kwargs)
+        generated_thinking = super().response(
+            d, system_last=ANALYSIS_SYSTEM_PROMPT, **kwargs
+        )
 
         # Generation
         updated_dialog = d.add("Awsome (private thought)", generated_thinking)
@@ -169,8 +235,12 @@ class Awsome(LLMAgent):
         Be conversational, polite, and persuasive. Do not mention the analysis explicitly to the user.
         """
 
-        final_response = super().response(updated_dialog, system_last=RESPONSE_SYSTEM_PROMPT, **kwargs)
+        final_response = super().response(
+            updated_dialog, system_last=RESPONSE_SYSTEM_PROMPT, **kwargs
+        )
 
         return final_response
 
+
 awsome = Awsome("Awsome")
+
